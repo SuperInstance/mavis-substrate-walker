@@ -27,6 +27,11 @@ def main():
         ("lexical_substrate_non_monotone_promotes_negative", t.test_lexical_substrate_non_monotone_promotes_negative),
         ("multiple_walks_independent_chains", t.test_multiple_walks_independent_chains),
         ("cli_walk_dict_imports", t.test_cli_walk_dict_imports),
+        ("fnv1a_64_cellforge_canary", t.test_fnv1a_64_cellforge_canary),
+        ("corpus_rows_without_row_hash_are_not_positive", t.test_corpus_rows_without_row_hash_are_not_positive),
+        ("corpus_rows_with_row_hash_promote_positive_without_claiming_verification", t.test_corpus_rows_with_row_hash_promote_positive_without_claiming_verification),
+        ("cli_walk_corpus_missing_file_fails", t.test_cli_walk_corpus_missing_file_fails),
+        ("cli_walk_dict_rejects_non_object", t.test_cli_walk_dict_rejects_non_object),
     ]
     passed = 0
     failed = 0

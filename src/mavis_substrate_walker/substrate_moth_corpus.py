@@ -1,7 +1,8 @@
 """moth-corpus as a walkable substrate.
 
 A moth-corpus corpus.jsonl is a chain-sealed SURFACE/v1 file. We walk it row by
-row, verifying each row's hash. Promotion triggers when all rows pass verify.
+row. Promotion is positive when every row carries a row_hash; the hashes are
+not recomputed here (use moth-corpus's own verify for that).
 """
 from __future__ import annotations
 
@@ -79,15 +80,22 @@ class MothCorpusSubstrate(Substrate):
         )]
 
     def promote(self, steps: List[Step]) -> Optional[Finding]:
-        # Promote after we've walked at least one row and we have the header.
+        # Promote once every row has been walked. This checks that each row
+        # carries a row_hash; it does not recompute row_hash or chain_hash.
         if steps and self._header is not None and len(steps) == len(self._rows):
+            missing = sum(1 for r in self._rows if not r.get("row_hash"))
+            status = (
+                f"{missing} rows have no row_hash"
+                if missing
+                else "all rows carry row_hash (hashes not recomputed)"
+            )
             return Finding(
                 finding_id=f"corpus_walk_{self.substrate_id}",
                 substrate_id=self.substrate_id,
-                polarity="positive",
+                polarity="negative" if missing else "positive",
                 description=(
                     f"Walked full corpus of {len(self._rows)} rows in '{self.path.name}'; "
-                    f"all rows carry row_hash; chain law preserved."
+                    f"{status}."
                 ),
                 supporting_witnesses=[s.op_id for s in steps],
             )

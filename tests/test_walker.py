@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import sys
 import json
+import tempfile
 from pathlib import Path
 
 # Allow importing the package directly from source.
@@ -18,7 +19,9 @@ from mavis_substrate_walker import (
     fnv1a_64,
     walk_dict,
     walk_lexical,
+    walk_moth_corpus,
 )
+from mavis_substrate_walker.__main__ import main
 from mavis_substrate_walker.substrate import (
     Substrate,
     SubstrateState,
@@ -204,6 +207,50 @@ def test_cli_walk_dict_imports():
     assert callable(main)
 
 
+# ----- Canary, sample corpus and CLI honesty -----
+
+def test_fnv1a_64_cellforge_canary():
+    """The fleet canary string hashes to the value cellforge pins."""
+    assert fnv1a_64("café Δ 日本語".encode("utf-8")) == 0x24A555471370B18D
+
+
+def _corpus(rows):
+    d = tempfile.mkdtemp()
+    p = Path(d) / "corpus.jsonl"
+    p.write_text("".join(json.dumps(r) + "\n" for r in [{"kind": "CORPUS/v1"}] + rows))
+    return str(p)
+
+
+def test_corpus_rows_without_row_hash_are_not_positive():
+    """A corpus with no row_hash must not be reported as if it had them."""
+    result = walk_moth_corpus(_corpus([{"step": 0}, {"step": 1}]))
+    assert result.findings[0].polarity == "negative", result.findings[0].description
+
+
+def test_corpus_rows_with_row_hash_promote_positive_without_claiming_verification():
+    result = walk_moth_corpus(_corpus([{"row_hash": "00"}, {"row_hash": "11"}]))
+    finding = result.findings[0]
+    assert finding.polarity == "positive"
+    assert "not recomputed" in finding.description
+
+
+def _cli(*argv):
+    old = sys.argv
+    sys.argv = ["mavis-substrate-walker", *argv]
+    try:
+        return main()
+    finally:
+        sys.argv = old
+
+
+def test_cli_walk_corpus_missing_file_fails():
+    assert _cli("walk-corpus", str(Path(tempfile.mkdtemp()) / "nope.jsonl")) == 1
+
+
+def test_cli_walk_dict_rejects_non_object():
+    assert _cli("walk-dict", "[1, 2]") == 1
+
+
 if __name__ == "__main__":
     # Allow running without pytest.
     import traceback
@@ -223,6 +270,11 @@ if __name__ == "__main__":
         test_lexical_substrate_non_monotone_promotes_negative,
         test_multiple_walks_independent_chains,
         test_cli_walk_dict_imports,
+        test_fnv1a_64_cellforge_canary,
+        test_corpus_rows_without_row_hash_are_not_positive,
+        test_corpus_rows_with_row_hash_promote_positive_without_claiming_verification,
+        test_cli_walk_corpus_missing_file_fails,
+        test_cli_walk_dict_rejects_non_object,
     ]
     passed = 0
     failed = 0

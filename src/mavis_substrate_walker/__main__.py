@@ -2,25 +2,21 @@
 
 Usage:
     python -m mavis_substrate_walker walk-dict '{"a": 1, "b": 2}'
-    python -m mavis_substrate_walker walk-cellforge <workbook.json>
     python -m mavis_substrate_walker walk-corpus  <corpus.jsonl>
     python -m mavis_substrate_walker walk-lexical 1.0,2.0,3.0,5.0
-    python -m mavis_substrate_walker verify <chain.json>
 """
 from __future__ import annotations
 
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from .walker import (
-    SubstrateWalker,
     walk_dict,
-    walk_cellforge,
     walk_moth_corpus,
     walk_lexical,
 )
-from .witness import WitnessChain, hash_witness
 
 
 def cmd_walk_dict(args) -> int:
@@ -28,6 +24,9 @@ def cmd_walk_dict(args) -> int:
         data = json.loads(args.json)
     except Exception as e:
         print(f"invalid JSON: {e}", file=sys.stderr)
+        return 1
+    if not isinstance(data, dict):
+        print("invalid JSON: walk-dict needs an object, like '{\"a\": 1}'", file=sys.stderr)
         return 1
     result = walk_dict(data)
     print(f"substrate: {result.stats.substrate_kind} ({result.stats.substrate_id})")
@@ -45,6 +44,9 @@ def cmd_walk_dict(args) -> int:
 def cmd_walk_corpus(args) -> int:
     if not args.path:
         print("missing path to corpus jsonl", file=sys.stderr)
+        return 1
+    if not Path(args.path).is_file():
+        print(f"no such corpus file: {args.path}", file=sys.stderr)
         return 1
     result = walk_moth_corpus(args.path)
     print(f"substrate: {result.stats.substrate_kind} ({result.stats.substrate_id})")
@@ -66,21 +68,6 @@ def cmd_walk_lexical(args) -> int:
     print(f"chain OK:  {result.chain.verify()}")
     for finding in result.findings:
         print(f"finding:   [{finding.polarity}] {finding.description}")
-    return 0
-
-
-def cmd_verify(args) -> int:
-    """Verify a witness chain stored as JSON."""
-    try:
-        with open(args.chain_json) as f:
-            data = json.load(f)
-    except Exception as e:
-        print(f"can't load chain: {e}", file=sys.stderr)
-        return 1
-    chain = WitnessChain(substrate_id=data.get("substrate_id", ""))
-    for wd in data.get("witnesses", []):
-        w = WitnessChain.Witness  # expose via __init__?
-    print("(verify not yet implemented for JSON round-trip)")
     return 0
 
 
