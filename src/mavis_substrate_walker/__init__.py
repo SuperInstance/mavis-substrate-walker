@@ -3,8 +3,9 @@
 A substrate is any computational system that emits and accepts receipts.
 The walker runs across substrates by emitting receipts for each step.
 
-Doctrine (Sept 23, 2026):
-- Geometry is entanglement (Jacobson 1995, ER=EPR 2013) → walker's crossings ARE the connectivity
+Doctrine (Sept 23, 2026). These are analogies; the code does no physics:
+- Geometry and connectivity (ER=EPR, Maldacena-Susskind 2013; Jacobson 1995 derives
+  Einstein's equation thermodynamically) → walker's crossings ARE the connectivity
 - Time is a clock subsystem (Page-Wootters 1983) → walker's `clock` IS its tick
 - Calculus is the projection of discreteness → walker's `next()` IS the discrete step; the loop is projection
 
@@ -18,9 +19,8 @@ against any substrate. Different substrates are different STITCH targets.
 
 Substrates supported (Sept 23, 2026):
 - Cellforge (cellforge.workbook.Workbook.witness_log)
-- Moth corpus (moth-corpus SURFACE/v1 + verify)
+- Moth corpus (moth-corpus SURFACE/v1; row hashes are not recomputed)
 - Lexical-substrate (variance ledger)
-- Moth-honest planted ground truth (PACIOLI-style close)
 - A generic dict/list substrate for testing
 - (Future: Moth-quantum, GPU buffers, neuromorphic, etc.)
 """
